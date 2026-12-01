@@ -144,3 +144,27 @@ O PUT de criação do Incentive pode retornar o ID como texto puro, JSON, objeto
 - agora usa primeiro o `backdrop_path` oficial principal do TMDB, em widescreen.
 - still de episódio ficou apenas como último fallback.
 - poster de temporada, quando necessário, é convertido para 1920x1080 sem cópia desfocada ao fundo.
+
+
+## Versao 2.6.0 - autenticacao por cookie
+
+O painel do Incentive autentica por **cookie de sessao** (`__Secure-session`), nao por Bearer.
+No Render > Environment, defina:
+
+```text
+INCENTIVE_COOKIE=<valor do cookie __Secure-session>
+```
+
+Aceita so o valor, ou o cookie completo (`__Secure-session=...; outro=...`).
+`INCENTIVE_BEARER_TOKEN` agora e opcional (se existir, e enviado junto).
+
+Como pegar: incentive.gg logado > F12 > Aplicativo (Application) > Cookies > https://incentive.gg
+(ou api.incentive.gg) > copie o valor de `__Secure-session`.
+Quando a sessao expirar, o chat mostra: "Sessao do Incentive expirou/invalida".
+Nao compartilhe esse valor com ninguem.
+
+
+## Versao 2.7.0 - API v2
+Criacao da meta agora usa `POST https://api.incentive.gg/v2/creators/@me/interactions`
+(corpo: name, kind=goal, goal{scope,targetAmount,baseAmount}, pricing{mode,min,max}, alert, message).
+Autenticacao: INCENTIVE_BEARER_TOKEN (JWT). INCENTIVE_COOKIE e opcional. Se o upload da imagem falhar, a meta continua criada e o chat avisa.

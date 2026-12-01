@@ -61,7 +61,7 @@ function sendJpeg(res, out) {
 }
 
 app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'incentive-meta', version: '2.5.0', tmdb: true, incentive: true });
+  res.json({ ok: true, service: 'incentive-meta', version: '2.7.0', tmdb: true, incentive: true, auth: config.incentive.cookie ? 'cookie' : 'bearer' });
 });
 
 app.get('/api/preview', async (req, res) => {
@@ -136,7 +136,15 @@ app.get('/se/meta', async (req, res) => {
       amount: parsed.amount
     });
 
-    const upload = await uploadGoalImage(goal.id, rendered.image, 'POSTER.jpg');
+    // A meta ja existe aqui. Se o upload da imagem falhar, nao esconde que a meta foi criada.
+    let upload = { status: 'falhou' };
+    let uploadError = '';
+    try {
+      upload = await uploadGoalImage(goal.id, rendered.image, 'POSTER.jpg');
+    } catch (err) {
+      uploadError = err?.response?.data ? JSON.stringify(err.response.data) : (err.message || String(err));
+      console.error('[UPLOAD IMAGEM]', err?.response?.status, uploadError);
+    }
 
     addHistory({
       ok: true,
@@ -151,11 +159,20 @@ app.get('/se/meta', async (req, res) => {
       incentiveId: goal.id || null,
       createResponseType: goal.responseType,
       status: goal.status,
-      uploadStatus: upload.status
+      uploadStatus: upload.status,
+      uploadError: uploadError.slice(0, 300) || undefined
     });
 
-    return res.send(`Meta criada: ${finalName} - R$ ${moneyBR(parsed.amount)}`.slice(0, 390));
+    const okMsg = `Meta criada: ${finalName} - R$ ${moneyBR(parsed.amount)}`;
+    if (uploadError) return res.send(`${okMsg} (sem imagem: falha no upload)`.slice(0, 390));
+    return res.send(okMsg.slice(0, 390));
   } catch (e) {
+    if (e?.response?.status === 401 || e?.response?.status === 403) {
+      const msg = 'Sessao do Incentive expirou/invalida. Renove INCENTIVE_BEARER_TOKEN no Render.';
+      addHistory({ ok: false, error: `${e.response.status}: ${msg}` });
+      console.error('[META] auth', e.response.status, JSON.stringify(e.response.data || ''));
+      return res.status(200).send(`Falha: ${msg}`);
+    }
     const apiMsg = e?.response?.data;
     const raw = apiMsg ? (typeof apiMsg === 'string' ? apiMsg : JSON.stringify(apiMsg)) : (e.message || String(e));
     addHistory({ ok: false, error: raw.slice(0, 500) });

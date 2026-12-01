@@ -1,1 +1,1 @@
-2.5.0 - arte oficial widescreen primeiro; frames de episodio apenas como ultimo fallback
+2.7.0 - API v2 do Incentive (POST /v2/creators/@me/interactions); upload de imagem nao derruba a criacao
