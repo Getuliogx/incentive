@@ -1,1 +1,1 @@
-2.7.1 - headers de navegador nas chamadas ao Incentive; erro mostra status, metodo/URL e resposta real
+2.7.3 - login automatico: tenta cookie, cookie+bearer, x-session-token e bearer da sessao em 401/403

@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { config, assertConfig } from './config.js';
 import { parseMetaCommand } from './command.js';
 import { makePublicImageUrl, decodeImageKey, renderSeasonImage, resolveImagePlan } from './image.js';
-import { createGoal, uploadGoalImage } from './incentive.js';
+import axios from 'axios';
+import { createGoal, uploadGoalImage, baseHeaders, authVariants } from './incentive.js';
 
 assertConfig();
 
@@ -61,7 +62,7 @@ function sendJpeg(res, out) {
 }
 
 app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'incentive-meta', version: '2.7.1', tmdb: true, incentive: true, auth: config.incentive.cookie ? 'cookie' : 'bearer' });
+  res.json({ ok: true, service: 'incentive-meta', version: '2.7.3', tmdb: true, incentive: true, auth: config.incentive.cookie ? 'cookie' : 'bearer' });
 });
 
 app.get('/api/preview', async (req, res) => {
@@ -157,6 +158,7 @@ app.get('/se/meta', async (req, res) => {
       imageBytes: rendered.image.length,
       imageUrl: makePublicImageUrl(req, parsed.title, season),
       incentiveId: goal.id || null,
+      authMode: goal.authMode,
       createResponseType: goal.responseType,
       status: goal.status,
       uploadStatus: upload.status,
@@ -173,8 +175,26 @@ app.get('/se/meta', async (req, res) => {
     const where = e?.config?.url ? ` [${String(e.config.method || '').toUpperCase()} ${e.config.url}]` : '';
     addHistory({ ok: false, status: st || null, error: raw.slice(0, 500), where });
     console.error('[META]', st || '', where, raw);
-    return res.status(200).send(`Falha${st ? ' ' + st : ''}${where}: ${raw}`.slice(0, 390));
+    const tried = e?.triedAuth ? ` (logins tentados: ${e.triedAuth.join(', ')})` : '';
+    return res.status(200).send(`Falha${st ? ' ' + st : ''}${where}: ${raw}${tried}`.slice(0, 390));
   }
+});
+
+// Testa SO a autenticacao: tenta cada forma de login no @me do Incentive.
+app.get('/api/auth-test', async (req, res) => {
+  if (!commandAllowed(req)) return res.status(403).json({ ok: false, error: 'chave invalida' });
+  const results = [];
+  for (const v of authVariants()) {
+    try {
+      const r = await axios.get('https://api.incentive.gg/v1/oauth2/@me', {
+        headers: baseHeaders(v.h), timeout: 8000, validateStatus: () => true
+      });
+      results.push({ mode: v.name, status: r.status, username: r.data?.username || null });
+    } catch (e) {
+      results.push({ mode: v.name, error: e.message });
+    }
+  }
+  res.json({ ok: results.some(r => r.status >= 200 && r.status < 300), results });
 });
 
 app.get('/api/history', (req, res) => {
