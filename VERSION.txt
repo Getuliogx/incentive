@@ -1,1 +1,1 @@
-2.7.0 - API v2 do Incentive (POST /v2/creators/@me/interactions); upload de imagem nao derruba a criacao
+2.7.1 - headers de navegador nas chamadas ao Incentive; erro mostra status, metodo/URL e resposta real

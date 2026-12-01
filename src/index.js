@@ -61,7 +61,7 @@ function sendJpeg(res, out) {
 }
 
 app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'incentive-meta', version: '2.7.0', tmdb: true, incentive: true, auth: config.incentive.cookie ? 'cookie' : 'bearer' });
+  res.json({ ok: true, service: 'incentive-meta', version: '2.7.1', tmdb: true, incentive: true, auth: config.incentive.cookie ? 'cookie' : 'bearer' });
 });
 
 app.get('/api/preview', async (req, res) => {
@@ -167,17 +167,13 @@ app.get('/se/meta', async (req, res) => {
     if (uploadError) return res.send(`${okMsg} (sem imagem: falha no upload)`.slice(0, 390));
     return res.send(okMsg.slice(0, 390));
   } catch (e) {
-    if (e?.response?.status === 401 || e?.response?.status === 403) {
-      const msg = 'Sessao do Incentive expirou/invalida. Renove INCENTIVE_BEARER_TOKEN no Render.';
-      addHistory({ ok: false, error: `${e.response.status}: ${msg}` });
-      console.error('[META] auth', e.response.status, JSON.stringify(e.response.data || ''));
-      return res.status(200).send(`Falha: ${msg}`);
-    }
     const apiMsg = e?.response?.data;
     const raw = apiMsg ? (typeof apiMsg === 'string' ? apiMsg : JSON.stringify(apiMsg)) : (e.message || String(e));
-    addHistory({ ok: false, error: raw.slice(0, 500) });
-    console.error('[META]', raw);
-    return res.status(200).send(`Falha: ${raw}`.slice(0, 390));
+    const st = e?.response?.status;
+    const where = e?.config?.url ? ` [${String(e.config.method || '').toUpperCase()} ${e.config.url}]` : '';
+    addHistory({ ok: false, status: st || null, error: raw.slice(0, 500), where });
+    console.error('[META]', st || '', where, raw);
+    return res.status(200).send(`Falha${st ? ' ' + st : ''}${where}: ${raw}`.slice(0, 390));
   }
 });
 

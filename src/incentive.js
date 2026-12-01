@@ -16,6 +16,11 @@ export function makeGoalPayload({ name, amount }) {
 function commonHeaders(extra = {}) {
   return {
     accept: 'application/json, text/plain, */*',
+    'accept-language': 'pt-BR,pt;q=0.9,en;q=0.8',
+    'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0',
+    'sec-fetch-dest': 'empty',
+    'sec-fetch-mode': 'cors',
+    'sec-fetch-site': 'same-site',
     origin: 'https://incentive.gg',
     referer: 'https://incentive.gg/',
     ...(config.incentive.bearer ? { authorization: `Bearer ${config.incentive.bearer}` } : {}),
